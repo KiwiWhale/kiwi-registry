@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.doenv)
     alias(libs.plugins.dokka)
-    `maven-publish`
+    alias(libs.plugins.mavenPublish)
 }
 
 group = "io.github.kiwiwhale.kiwiregistry"
@@ -34,39 +34,34 @@ dokka {
     }
 }
 
-val mavenUsername = if (env.isPresent("MAVEN_USERNAME")) env.fetch("MAVEN_USERNAME") else ""
-val mavenPassword = if (env.isPresent("MAVEN_PASSWORD")) env.fetch("MAVEN_PASSWORD") else ""
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
 
-publishing {
-    repositories {
-        maven {
-            name = "mrjiminRepository"
+    coordinates("io.github.kiwiwhale", "kiwi-registry", rootProject.version.toString())
 
-            url = uri(
-                if (version.toString().endsWith("-SNAPSHOT"))
-                    "https://repo.mrjimin.xyz/snapshots"
-                else
-                    "https://repo.mrjimin.xyz/releases"
-            )
-
-            credentials {
-                username = mavenUsername
-                password = mavenPassword
-            }
-
-            authentication {
-                create<BasicAuthentication>("basic")
+    pom {
+        name.set("kiwi-registry")
+        description.set("A lightweight and extensible registry library for Kotlin")
+        inceptionYear.set("2026")
+        url.set("https://github.com/KiwiWhale/kiwi-registry")
+        licenses {
+            license {
+                name.set("Apache 2.0 License")
+                url.set("https://opensource.org/license/apache-2.0")
             }
         }
-    }
-
-    publications {
-        create<MavenPublication>("maven") {
-            groupId = "io.github.kiwiwhale"
-            artifactId = "kiwi-registry"
-            version = project.version.toString()
-
-            from(components["java"])
+        developers {
+            developer {
+                id.set("mrjimin")
+                name.set("mrjimin")
+                url.set("https://github.com/mrjimin")
+            }
+        }
+        scm {
+            url.set("https://github.com/KiwiWhale/kiwi-registry")
+            connection.set("scm:git:git://github.com/KiwiWhale/kiwi-registry.git")
+            developerConnection.set("scm:git:ssh://git@github.com/KiwiWhale/kiwi-registry.git")
         }
     }
 }

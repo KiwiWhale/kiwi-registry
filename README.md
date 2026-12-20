@@ -1,7 +1,7 @@
 # 🥝 kiwi-registry
 
 ![GitHub License](https://img.shields.io/github/license/KiwiWhale/kiwi-registry?style=flat-square) 
-[![Maven Repository](https://img.shields.io/badge/Maven-Reposilite-blue?style=flat-square)](https://repo.mrjimin.xyz/#/releases/io/github/kiwiwhale/kiwi-registry)
+[![Maven Repository](https://img.shields.io/maven-central/v/io.github.kiwiwhale/kiwi-registry?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.kiwiwhale/kiwi-registry)
 
 **A lightweight, type-safe, and immutable registry library for Kotlin.**
 
@@ -41,10 +41,6 @@ kiwi-registry focuses on providing a predictable and type-safe registry system w
 Add the KiwiWhale Maven repository to your `build.gradle.kts`:
 
 ```kotlin
-repositories {
-    maven("https://repo.mrjimin.xyz/releases")
-}
-
 dependencies {
     implementation("io.github.kiwiwhale:kiwi-registry:2.0.0")
 }
