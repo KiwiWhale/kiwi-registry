@@ -1,9 +1,12 @@
 package io.github.kiwiwhale.kiwiregistry.core
 
 import io.github.kiwiwhale.kiwiregistry.PRODUCT_REGISTRY
+import io.github.kiwiwhale.kiwiregistry.Product
 import io.github.kiwiwhale.kiwiregistry.USER_REGISTRY
 import io.github.kiwiwhale.kiwiregistry.User
+import io.github.kiwiwhale.kiwiregistry.core.registryKey
 import io.github.kiwiwhale.kiwiregistry.dsl.registryGraph
+import io.github.kiwiwhale.kiwiregistry.exception.RegistryBuildException
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryNotFoundException
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryTypeMismatchException
 import kotlin.test.*
@@ -312,6 +315,68 @@ class RegistryGraphTest {
 
         assertFailsWith<RegistryTypeMismatchException> {
             RegistryGraph.merge(first, second)
+        }
+    }
+
+    @Test
+    fun `edit은 새 그래프를 만들고 원본을 유지한다`() {
+        val graph = registryGraph {
+            registry(USER_REGISTRY) {
+                add("admin", User("Admin", 100))
+                add("guest", User("Guest", 1))
+            }
+        }
+
+        val edited = graph.edit(USER_REGISTRY) {
+            remove("guest")
+            add("dev", User("Dev", 50))
+        }
+
+        assertEquals(listOf("admin", "guest"), graph[USER_REGISTRY].keys.toList())
+        assertEquals(listOf("admin", "dev"), edited[USER_REGISTRY].keys.toList())
+    }
+
+    @Test
+    fun `edit은 편집하지 않은 Registry를 공유한다`() {
+        val graph = registryGraph {
+            registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+            registry(PRODUCT_REGISTRY) { add("apple", Product("Apple", 1)) }
+        }
+
+        val edited = graph.edit(USER_REGISTRY) { add("guest", User("Guest", 1)) }
+
+        assertSame(graph[PRODUCT_REGISTRY], edited[PRODUCT_REGISTRY])
+        assertEquals(graph.registryIds.toList(), edited.registryIds.toList())
+    }
+
+    @Test
+    fun `edit은 없는 Registry를 생성한다`() {
+        val edited = RegistryGraph.EMPTY.edit(USER_REGISTRY) {
+            add("admin", User("Admin", 100))
+        }
+
+        assertEquals(User("Admin", 100), edited[USER_REGISTRY]["admin"])
+    }
+
+    @Test
+    fun `edit은 중복 Entry를 거부한다`() {
+        val graph = registryGraph {
+            registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+        }
+
+        assertFailsWith<RegistryBuildException> {
+            graph.edit(USER_REGISTRY) { add("admin", User("Other", 1)) }
+        }
+    }
+
+    @Test
+    fun `edit은 타입이 다른 Key를 거부한다`() {
+        val graph = registryGraph {
+            registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+        }
+
+        assertFailsWith<RegistryTypeMismatchException> {
+            graph.edit(registryKey<String, Product>("example", "users")) { }
         }
     }
 }

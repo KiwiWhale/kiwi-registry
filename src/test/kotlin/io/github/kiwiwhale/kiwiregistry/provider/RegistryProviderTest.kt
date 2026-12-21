@@ -7,6 +7,7 @@ import io.github.kiwiwhale.kiwiregistry.User
 import io.github.kiwiwhale.kiwiregistry.core.RegistryGraph
 import io.github.kiwiwhale.kiwiregistry.core.registryKey
 import io.github.kiwiwhale.kiwiregistry.dsl.registryGraph
+import io.github.kiwiwhale.kiwiregistry.exception.RegistryBuildException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit.SECONDS
@@ -332,4 +333,64 @@ class RegistryProviderTest {
     private data class CounterValue(
         val value: Int
     )
+
+    @Test
+    fun `Registry를 Key로 조회한다`() {
+        val provider = RegistryProvider(
+            registryGraph {
+                registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+            }
+        )
+
+        assertEquals(User("Admin", 100), provider[USER_REGISTRY]["admin"])
+    }
+
+    @Test
+    fun `edit은 이전 스냅샷을 바꾸지 않는다`() {
+        val provider = RegistryProvider(
+            registryGraph {
+                registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+            }
+        )
+
+        val before = provider[USER_REGISTRY]
+
+        provider.edit(USER_REGISTRY) { add("guest", User("Guest", 1)) }
+
+        assertEquals(1, before.size)
+        assertEquals(2, provider[USER_REGISTRY].size)
+    }
+
+    @Test
+    fun `edit이 실패하면 그래프를 유지한다`() {
+        val provider = RegistryProvider(
+            registryGraph {
+                registry(USER_REGISTRY) { add("admin", User("Admin", 100)) }
+            }
+        )
+
+        val before = provider.graph
+
+        assertFailsWith<RegistryBuildException> {
+            provider.edit(USER_REGISTRY) { add("admin", User("Other", 1)) }
+        }
+
+        assertSame(before, provider.graph)
+    }
+
+    @Test
+    fun `동시에 edit해도 Entry를 잃지 않는다`() {
+        val provider = RegistryProvider(registryGraph { registry(USER_REGISTRY) { } })
+        val executor = Executors.newFixedThreadPool(8)
+
+        repeat(200) { index ->
+            executor.execute {
+                provider.edit(USER_REGISTRY) { add("user-$index", User("User $index", index)) }
+            }
+        }
+
+        executor.shutdown()
+        assertTrue(executor.awaitTermination(30, SECONDS))
+        assertEquals(200, provider[USER_REGISTRY].size)
+    }
 }
