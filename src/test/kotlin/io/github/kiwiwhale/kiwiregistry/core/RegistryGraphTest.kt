@@ -4,7 +4,6 @@ import io.github.kiwiwhale.kiwiregistry.PRODUCT_REGISTRY
 import io.github.kiwiwhale.kiwiregistry.Product
 import io.github.kiwiwhale.kiwiregistry.USER_REGISTRY
 import io.github.kiwiwhale.kiwiregistry.User
-import io.github.kiwiwhale.kiwiregistry.core.registryKey
 import io.github.kiwiwhale.kiwiregistry.dsl.registryGraph
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryBuildException
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryNotFoundException
