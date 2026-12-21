@@ -130,7 +130,7 @@ class RegistryEntries<K : Any, V : Any> internal constructor(
     /**
      * Checks whether an entry with the specified key exists.
      */
-    fun contains(key: K): Boolean {
+    operator fun contains(key: K): Boolean {
         checkActive()
         return key in entries
     }

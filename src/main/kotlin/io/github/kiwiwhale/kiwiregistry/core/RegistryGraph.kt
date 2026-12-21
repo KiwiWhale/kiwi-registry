@@ -1,5 +1,6 @@
 package io.github.kiwiwhale.kiwiregistry.core
 
+import io.github.kiwiwhale.kiwiregistry.builder.RegistryEntries
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryBuildException
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryNotFoundException
 import io.github.kiwiwhale.kiwiregistry.exception.RegistryTypeMismatchException
@@ -38,7 +39,7 @@ class RegistryGraph internal constructor(
                             "does not match registry key '${registry.key.id}'."
                 }
 
-                put(id, snapshot(registry))
+                put(id, if (registry is DefaultRegistry<*, *>) registry else snapshot(registry))
             }
         }
 
@@ -182,6 +183,57 @@ class RegistryGraph internal constructor(
      */
     fun all(): Collection<Registry<*, *>> =
         registries.values
+
+    /**
+     * Returns a new graph in which the specified registry has been edited.
+     *
+     * The registry is created when absent. Existing entries are visible
+     * inside [block], which receives the same [RegistryEntries] operations
+     * used by the builder, including duplicate detection.
+     *
+     * This graph is never modified. When [block] throws, no graph is created.
+     * Registries that are not edited are shared with the returned graph
+     * without being copied.
+     *
+     * @param key Typed identifier of the registry to edit.
+     * @param contributor Name reported in duplicate entry errors.
+     * @param block Entry modifications.
+     * @return A new graph containing the edited registry.
+     * @throws RegistryTypeMismatchException If the registry types differ.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun <K : Any, V : Any> edit(
+        key: RegistryKey<K, V>,
+        contributor: String = "edit",
+        block: RegistryEntries<K, V>.() -> Unit
+    ): RegistryGraph {
+        val existing = registries[key.id]
+
+        if (existing != null && !existing.key.hasSameTypes(key)) {
+            throw RegistryTypeMismatchException(key.id)
+        }
+
+        val working = LinkedHashMap<Any, Any>(
+            (existing?.data ?: emptyMap<Any, Any>()) as Map<Any, Any>
+        )
+
+        val entries = RegistryEntries(key, working, contributor)
+
+        try {
+            entries.block()
+        } finally {
+            entries.close()
+        }
+
+        val result = LinkedHashMap(registries)
+
+        result[key.id] = DefaultRegistry(
+            key as RegistryKey<Any, Any>,
+            working
+        )
+
+        return RegistryGraph(result)
+    }
 
     /**
      * Creates an immutable snapshot of the specified registry.

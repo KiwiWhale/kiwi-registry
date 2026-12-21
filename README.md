@@ -42,7 +42,7 @@ Add the KiwiWhale Maven repository to your `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("io.github.kiwiwhale:kiwi-registry:2.0.0")
+    implementation("io.github.kiwiwhale:kiwi-registry:2.1.0")
 }
 ```
 
@@ -150,6 +150,21 @@ val merged = RegistryGraph.merge(firstGraph, secondGraph)
 - When duplicate entry keys exist, values from later graphs take precedence while preserving the original insertion position.
 - Original graphs remain unchanged.
 - Incompatible registry types are rejected.
+
+A single registry can be edited without rebuilding the whole graph.
+The original graph is unchanged and untouched registries are shared.
+
+```kotlin
+val edited = graph.edit(USER_REGISTRY) {
+    add("developer", User("Developer", 50))
+    remove("guest")
+}
+```
+
+- The registry is created when it does not exist yet.
+- Duplicate entries and type mismatches are rejected.
+- If the block throws, no graph is created.
+
 ## RegistryProvider
 
 `RegistryProvider` provides atomic access and updates to the current registry graph.
@@ -164,12 +179,20 @@ provider.update { current ->
  
 // Replace the current graph.
 provider.replace(anotherGraph)
+
+// Edit a single registry atomically.
+provider.edit(USER_REGISTRY) {
+    add("developer", User("Developer", 50))
+}
+
+// Read the current snapshot of a registry.
+val users = provider[USER_REGISTRY]
 ```
 
 Compare-and-replace operations are also supported.
 
 > [!NOTE]
-> `update` transformations may execute multiple times under contention.
+> `update` and `edit` blocks may execute multiple times under contention.
 > Avoid external side effects inside them.
 
 ## Building

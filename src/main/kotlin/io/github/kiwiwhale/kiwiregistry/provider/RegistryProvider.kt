@@ -1,6 +1,9 @@
 package io.github.kiwiwhale.kiwiregistry.provider
 
+import io.github.kiwiwhale.kiwiregistry.builder.RegistryEntries
+import io.github.kiwiwhale.kiwiregistry.core.Registry
 import io.github.kiwiwhale.kiwiregistry.core.RegistryGraph
+import io.github.kiwiwhale.kiwiregistry.core.RegistryKey
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -75,4 +78,39 @@ class RegistryProvider(
         replacement: RegistryGraph
     ): Boolean =
         current.compareAndSet(expected, replacement)
+
+    /**
+     * Returns the current snapshot of the specified registry.
+     *
+     * The returned registry is immutable. Later edits do not affect it.
+     *
+     * @param key Typed registry identifier.
+     * @return Current registry snapshot.
+     * @throws io.github.kiwiwhale.kiwiregistry.exception.RegistryNotFoundException
+     * If the registry does not exist.
+     */
+    operator fun <K : Any, V : Any> get(
+        key: RegistryKey<K, V>
+    ): Registry<K, V> =
+        graph[key]
+
+    /**
+     * Atomically edits one registry of the current graph.
+     *
+     * [block] may run more than once when another update races with this
+     * one, so it must not have side effects outside [RegistryEntries].
+     * Exceptions thrown by [block] leave the current graph unchanged.
+     *
+     * @param key Typed identifier of the registry to edit.
+     * @param contributor Name reported in duplicate entry errors.
+     * @param block Entry modifications.
+     * @return The graph that was installed.
+     * @see RegistryGraph.edit
+     */
+    fun <K : Any, V : Any> edit(
+        key: RegistryKey<K, V>,
+        contributor: String = "edit",
+        block: RegistryEntries<K, V>.() -> Unit
+    ): RegistryGraph =
+        update { it.edit(key, contributor, block) }
 }

@@ -1,0 +1,15 @@
+/* Single-target (JVM only) project: the target filter is just noise. */
+#filter-section,
+.filter-section {
+    display: none;
+}
+
+/* Slightly roomier landing-page tables and code blocks. */
+.main-content table.table td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.main-content pre {
+    border-radius: 8px;
+}
